@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { aiService } from '../services/aiService';
 import FeedbackCard from './FeedbackCard';
-import { Loader2, Edit3 } from 'lucide-react';
+import { Loader2, Edit3, RotateCcw } from 'lucide-react';
 
 const GrammarChecker = () => {
     const [text, setText] = useState('');
@@ -22,6 +22,16 @@ const GrammarChecker = () => {
         }
     };
 
+    const handleReset = () => {
+        setText('');
+        setFeedback(null);
+    };
+
+    const handleNewAnalysis = () => {
+        setFeedback(null);
+        // Allow user to modify text and analyze again
+    };
+
     return (
         <div className="max-w-3xl mx-auto">
             <div className="glass-panel rounded-2xl p-8 border border-white/10 mb-6 relative overflow-hidden group">
@@ -35,12 +45,20 @@ const GrammarChecker = () => {
                         placeholder="E.g., Yesterday I goed to the store to buying some milks."
                         value={text}
                         onChange={(e) => setText(e.target.value)}
+                        disabled={loading}
                     />
-                    <div className="flex justify-end mt-4">
+                    <div className="flex justify-between items-center mt-4">
+                        <button
+                            onClick={handleReset}
+                            className="text-gray-400 hover:text-orange-400 text-sm font-medium transition-colors flex items-center gap-1"
+                            disabled={loading || (!text && !feedback)}
+                        >
+                            <RotateCcw size={14} /> Clear All
+                        </button>
                         <button
                             onClick={handleCheck}
                             disabled={loading || !text.trim()}
-                            className="w-full sm:w-auto px-8 py-3 bg-primary text-white font-bold rounded-xl hover:bg-primaryHover disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-[0_0_15px_rgba(99,102,241,0.4)] hover:shadow-[0_0_25px_rgba(99,102,241,0.6)] transition-all active:scale-95"
+                            className="px-8 py-3 bg-primary text-white font-bold rounded-xl hover:bg-primaryHover disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-[0_0_15px_rgba(99,102,241,0.4)] hover:shadow-[0_0_25px_rgba(99,102,241,0.6)] transition-all active:scale-95"
                         >
                             {loading && <Loader2 size={20} className="animate-spin" />}
                             {loading ? 'Analyzing...' : 'Check Grammar'}
@@ -50,12 +68,29 @@ const GrammarChecker = () => {
             </div>
 
             {feedback && (
-                <FeedbackCard 
-                    title="Grammar Analysis"
-                    score={feedback.score}
-                    feedbackText={feedback.explanation}
-                    improvedText={feedback.correctedText}
-                />
+                <>
+                    <FeedbackCard 
+                        title="Grammar Analysis"
+                        score={feedback.score}
+                        feedbackText={feedback.explanation}
+                        improvedText={feedback.correctedText}
+                    />
+                    <div className="flex gap-4 justify-center mt-6">
+                        <button
+                            onClick={handleNewAnalysis}
+                            className="px-6 py-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold rounded-lg hover:bg-emerald-500/30 transition-all"
+                        >
+                            Analyze Different Text
+                        </button>
+                        <button
+                            onClick={handleCheck}
+                            disabled={loading || !text.trim()}
+                            className="px-6 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primaryHover transition-all disabled:opacity-50"
+                        >
+                            Re-analyze Same Text
+                        </button>
+                    </div>
+                </>
             )}
         </div>
     );

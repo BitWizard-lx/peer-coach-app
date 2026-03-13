@@ -1,13 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import useSpeechRecognition from '../hooks/useSpeechRecognition';
 import { aiService } from '../services/aiService';
+import { AuthContext } from '../context/AuthContext';
 import FeedbackCard from './FeedbackCard';
 import { Mic, MicOff, Loader2, PlayCircle } from 'lucide-react';
 
 const SpeechPractice = () => {
-    const { text, isListening, supported, startListening, stopListening, setText } = useSpeechRecognition();
+    const { text, isListening, supported, error, startListening, stopListening, setText } = useSpeechRecognition();
     const [loading, setLoading] = useState(false);
     const [feedback, setFeedback] = useState(null);
+
+    const navigate = useNavigate();
+    const { logout } = useContext(AuthContext);
 
     const handleAnalyze = async () => {
         if (!text.trim()) return;
@@ -16,8 +21,17 @@ const SpeechPractice = () => {
             const data = await aiService.checkGrammar(text);
             setFeedback(data);
         } catch (error) {
-            console.error(error);
-            setFeedback({ explanation: "Error analyzing speech. Try again.", correctedText: "", score: 0 });
+            console.error("analyze error:", error.response?.data || error.message || error);
+            // if unauthorized, log out and redirect
+            if (error.response?.status === 401) {
+                logout();
+                navigate('/login');
+                return;
+            }
+            let message = "Error analyzing speech.";
+            if (error.response?.data?.message) message = error.response.data.message;
+            else if (error.message) message = error.message;
+            setFeedback({ explanation: message + " Try again.", correctedText: "", score: 0 });
         } finally {
             setLoading(false);
         }
@@ -35,6 +49,15 @@ const SpeechPractice = () => {
                     <PlayCircle className="text-fuchsia-400 drop-shadow-[0_0_8px_rgba(232,121,249,0.8)]" size={28} /> Speech Pronunciation & Grammar Practice
                 </h2>
                 <p className="text-gray-300 font-light mb-8">Click the microphone and start speaking in English. We will transcribe and analyze it.</p>
+
+                {error && (
+                    <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-left text-sm text-red-200">
+                        {error}
+                        <div className="mt-1 text-xs text-red-200/80">
+                            Tip: Use Chrome desktop and allow mic permission for <span className="font-semibold">localhost</span>.
+                        </div>
+                    </div>
+                )}
                 
                 <div className="flex justify-center mb-8 relative">
                     {isListening && <div className="absolute inset-0 m-auto w-24 h-24 bg-red-500/20 rounded-full animate-ping"></div>}
